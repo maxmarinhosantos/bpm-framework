@@ -1,6 +1,6 @@
 'use strict';
 /* App shell offline: cache-first com atualizacao em segundo plano (stale-while-revalidate). */
-const CACHE = 'bpm-shell-v1';
+const CACHE = 'bpm-shell-v2';
 const ASSETS = [
   './',
   'index.html',
