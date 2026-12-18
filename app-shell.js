@@ -289,6 +289,8 @@ function build() {
   move(output, deck);
   move(invitation, deck);
   addClass(invitation, 'app-pg');
+  const privNote = ferramenta.querySelector(':scope > p.privacy');
+  if (privNote) invitation.appendChild(privNote);
   let resPager = null;
   function unwrapResult() {
     $$(':scope > .app-pg', output).forEach(pg => {
@@ -299,19 +301,41 @@ function build() {
   cleanups.push(unwrapResult);
   function buildResultPages() {
     unwrapResult();
-    const groups = [];
-    let cur = null;
-    [...output.children].forEach(el => {
-      if (el.classList.contains('buttons')) { if (cur) cur.push(el); return; }
-      if (!cur || el.classList.contains('priority') || el.tagName === 'H3') { cur = []; groups.push(cur); }
-      cur.push(el);
-    });
-    const pages = groups.map(g => {
-      const pg = h('div', 'app-pg');
-      output.appendChild(pg);
-      g.forEach(n => pg.appendChild(n));
-      return pg;
-    });
+    const kids = [...output.children];
+    let pages;
+    if (kids.some(el => el.classList.contains('result-stage'))) {
+      /* resultado em etapas guiadas: uma pagina por etapa; cabecalho/nav vao com a etapa vizinha */
+      const stray = kids.find(el => el.classList.contains('lead-extra'));
+      const lastStage = [...kids].reverse().find(el => el.classList.contains('result-stage'));
+      if (stray && lastStage) lastStage.appendChild(stray);
+      pages = [];
+      let cur = null; const pending = [];
+      kids.forEach(el => {
+        if (el.classList.contains('result-stage')) {
+          cur = h('div', 'app-pg'); output.appendChild(cur); pages.push(cur);
+          pending.forEach(n => cur.appendChild(n)); pending.length = 0;
+          cur.appendChild(el);
+          const extra = el.querySelector(':scope > .lead-extra');
+          if (extra) { const pg2 = h('div', 'app-pg'); output.appendChild(pg2); pages.push(pg2); pg2.appendChild(extra); cur = pg2; }
+        } else if (cur) cur.appendChild(el);
+        else pending.push(el);
+      });
+      if (pending.length && pages.length) pending.forEach(n => pages[pages.length - 1].appendChild(n));
+    } else {
+      const groups = [];
+      let cur = null;
+      kids.forEach(el => {
+        if (el.classList.contains('buttons')) { if (cur) cur.push(el); return; }
+        if (!cur || el.classList.contains('priority') || el.tagName === 'H3') { cur = []; groups.push(cur); }
+        cur.push(el);
+      });
+      pages = groups.map(g => {
+        const pg = h('div', 'app-pg');
+        output.appendChild(pg);
+        g.forEach(n => pg.appendChild(n));
+        return pg;
+      });
+    }
     pages.push(invitation);
     if (!resPager) resPager = makePager(res, pages);
     else resPager.setPages(pages);
